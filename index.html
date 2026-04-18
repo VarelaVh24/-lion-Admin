@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ilion - Sistema de Verificación de Acceso</title>
+    <style>
+        :root {
+            --primary-dark: #55649e;
+            --primary-light: #787fb0;
+            --accent-mint: #94c2b2;
+            --light-mint: #b2d9d7;
+            --pale-lavender: #bcbdd9;
+            --off-white: #fefaf6;
+            --white: #ffffff;
+            --danger: #ff6b6b;
+            --success: #51cf66;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--off-white); color: #333; }
+        
+        header { 
+            background: var(--primary-dark); color: white; padding: 0.5rem 5%; 
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 4px solid var(--accent-mint);
+        }
+
+        /* Estilos para el logo superior derecho */
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: lowercase; /* Estilo común en marcas tech */
+        }
+
+        .brand-logo {
+            height: 50px;
+            width: auto;
+            filter: brightness(0) invert(1); /* Hace que el logo se vea blanco si es oscuro */
+        }
+
+        .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: 350px 1fr; gap: 2rem; }
+
+        .notifications-panel { background: var(--white); border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .notification-card { 
+            background: var(--off-white); border-left: 5px solid var(--accent-mint); 
+            padding: 1rem; margin-bottom: 1rem; border-radius: 4px; animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+
+        .notif-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
+        
+        .btn { border: none; border-radius: 4px; padding: 0.5rem 1rem; cursor: pointer; font-weight: bold; font-size: 0.8rem; transition: 0.2s; }
+        .btn-accept { background: var(--success); color: white; width: 100%; }
+        .btn-reject { background: var(--danger); color: white; }
+        .btn-edit { background: var(--pale-lavender); color: var(--primary-dark); }
+        .btn-delete { background: #eee; color: #666; }
+        .btn-simulate { background: var(--primary-light); color: white; padding: 10px; margin-bottom: 1rem; width: 100%; border-radius: 8px; }
+
+        .main-panel { background: var(--white); border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { text-align: left; padding: 12px; border-bottom: 2px solid var(--pale-lavender); color: var(--primary-dark); }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+
+        .badge { background: var(--light-mint); color: #2d5a58; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; }
+        
+        .header-title { margin: 0; font-size: 1.2rem; opacity: 0.9; }
+        .section-title { margin-top: 0; color: var(--primary-dark); }
+        .empty-message { color: #999; font-size: 0.9rem; }
+        .notification-subtitle { color: #666; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1 class="header-title">Control de Acceso</h1>
+    </div>
+    <div class="brand-container">
+        <span class="brand-name">Ilion</span>
+        <img src="logo.png" alt="Logo ilion" class="brand-logo">
+    </div>
+</header>
+
+<div class="container">
+    <aside>
+        <button class="btn btn-simulate" onclick="simulateArrival()">🔔 Simular Solicitud de Entrada</button>
+        <div class="notifications-panel">
+            <h3 class="section-title">Pendientes de Verificación</h3>
+            <div id="pendingList">
+                <p class="empty-message">No hay solicitudes activas.</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-panel">
+        <h3 class="section-title">Usuarios Verificados</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>ID</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="verifiedTableBody">
+                </tbody>
+        </table>
+    </main>
+</div>
+
+<script>
+    let pendingRequests = [];
+    let verifiedUsers = [];
+
+    function simulateArrival() {
+        const names = ["Dra. Claudia Vera", "Ing. Marcos Ruiz", "Lic. Ana Paula", "Técnico Jorge Paz"];
+        const randomName = names[Math.floor(Math.random() * names.length)];
+        const randomId = "USR-" + Math.floor(Math.random() * 9000 + 1000);
+
+        const newRequest = { id: randomId, name: randomName, timestamp: new Date().toLocaleTimeString() };
+        pendingRequests.push(newRequest);
+        renderPending();
+    }
+
+    function renderPending() {
+        const container = document.getElementById('pendingList');
+        container.innerHTML = pendingRequests.length === 0 ? '<p class="empty-message">No hay solicitudes activas.</p>' : '';
+
+        pendingRequests.forEach((req, index) => {
+            container.innerHTML += `
+                <div class="notification-card">
+                    <strong>${req.name}</strong><br>
+                    <small class="notification-subtitle">ID: ${req.id} • ${req.timestamp}</small>
+                    <div class="notif-actions">
+                        <button class="btn btn-accept" onclick="acceptUser(${index})">VERIFICAR</button>
+                        <button class="btn btn-reject" onclick="rejectUser(${index})">RECHAZAR</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function acceptUser(index) {
+        const user = pendingRequests[index];
+        verifiedUsers.push(user);
+        pendingRequests.splice(index, 1);
+        renderPending();
+        renderVerified();
+    }
+
+    function rejectUser(index) {
+        pendingRequests.splice(index, 1);
+        renderPending();
+    }
+
+    function renderVerified() {
+        const tbody = document.getElementById('verifiedTableBody');
+        tbody.innerHTML = '';
+
+        verifiedUsers.forEach((user, index) => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${user.name}</td>
+                    <td><code>${user.id}</code></td>
+                    <td><span class="badge">ACTIVO</span></td>
+                    <td>
+                        <button class="btn btn-edit" onclick="editUser(${index})">Editar</button>
+                        <button class="btn btn-delete" onclick="deleteUser(${index})">Eliminar</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function deleteUser(index) {
+        if(confirm("¿Retirar acceso a este usuario?")) {
+            verifiedUsers.splice(index, 1);
+            renderVerified();
+        }
+    }
+
+    function editUser(index) {
+        const newName = prompt("Editar nombre:", verifiedUsers[index].name);
+        if(newName) {
+            verifiedUsers[index].name = newName;
+            renderVerified();
+        }
+    }
+</script>
+
+</body>
+</html>
